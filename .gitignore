@@ -1,0 +1,11 @@
+# Exclude user uploads
+uploads/
+src/uploads/*
+!src/uploads/.gitkeep
+
+# Exclude Docker volumes
+mysql_data/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: vulnshop-nginx
+    ports:
+      - "127.0.0.1:8050:80"
+    volumes:
+      - ./src:/var/www/html
+      - ./uploads:/var/www/html/uploads
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./docker/nginx/.htpasswd:/etc/nginx/.htpasswd
+    depends_on:
+      - php
+    networks:
+      - vulnshop-network
+    restart: unless-stopped
+
+  php:
+    build:
+      context: ./docker/php
+      dockerfile: Dockerfile
+    container_name: vulnshop-php
+    volumes:
+      - ./src:/var/www/html
+      - ./uploads:/var/www/html/uploads
+    environment:
+      - DB_HOST=mysql
+      - DB_NAME=vulnshop
+      - DB_USER=vulnshop
+      - DB_PASS=vulnshop123
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - vulnshop-network
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    container_name: vulnshop-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: vulnshop
+      MYSQL_USER: vulnshop
+      MYSQL_PASSWORD: vulnshop123
+    volumes:
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - mysql_data:/var/lib/mysql
+    networks:
+      - vulnshop-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  vulnshop-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
